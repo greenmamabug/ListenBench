@@ -34,7 +34,8 @@ _rechecks_running = set()
 _updates_off = set()
 _downloads_started = {}
 _recheck_guard = threading.Lock()
-os.register_at_fork(after_in_child=_rechecks_running.clear)
+if hasattr(os, 'register_at_fork'):
+    os.register_at_fork(after_in_child=_rechecks_running.clear)
 
 
 def _free_bytes(path):
