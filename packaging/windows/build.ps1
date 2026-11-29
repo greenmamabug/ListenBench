@@ -21,7 +21,8 @@ if (-not (Test-Path "static/ui/index.html")) {
 if (-not (Test-Path "packaging/windows/bin/ffmpeg.exe")) {
     New-Item -ItemType Directory -Force packaging/windows/bin | Out-Null
     $url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
-    Invoke-WebRequest $url -OutFile "$env:TEMP\ffmpeg.zip"
+    Write-Host "Downloading FFmpeg (maximum 3 minutes)"
+    Invoke-WebRequest $url -OutFile "$env:TEMP\ffmpeg.zip" -TimeoutSec 180
     Expand-Archive "$env:TEMP\ffmpeg.zip" -DestinationPath "$env:TEMP\listenbench-ffmpeg" -Force
     Copy-Item (Get-ChildItem "$env:TEMP\listenbench-ffmpeg" -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName packaging/windows/bin/ffmpeg.exe
     Copy-Item (Get-ChildItem "$env:TEMP\listenbench-ffmpeg" -Recurse -Filter ffprobe.exe | Select-Object -First 1).FullName packaging/windows/bin/ffprobe.exe
@@ -38,6 +39,8 @@ Get-Content requirements.txt | Where-Object { $_ -match '^[A-Za-z0-9].*==' } |
     Set-Content $WindowsRequirements -Encoding utf8
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r $WindowsRequirements }
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r packaging/windows/requirements.txt }
+$env:MINUSPOD_DATA_DIR = Join-Path $env:TEMP "listenbench-build-data"
+Write-Host "Packaging executable without importing application packages"
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m PyInstaller --clean --noconfirm packaging/windows/ListenBench.spec }
 if (-not (Test-Path "dist/ListenBench/ListenBench.exe")) {
     throw "PyInstaller completed without producing ListenBench.exe"

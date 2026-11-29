@@ -1,9 +1,16 @@
 # PyInstaller build definition for the Windows standalone bundle.
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_submodules
 
 root = Path(SPECPATH).parents[1]
-hidden = collect_submodules("main_app") + collect_submodules("api") + collect_submodules("database")
+# Do not import application packages during analysis: imports start the app,
+# acquire runtime locks and launch background services in the hook subprocess.
+hidden = []
+for source in (root / "src").rglob("*.py"):
+    parts = list(source.relative_to(root / "src").with_suffix("").parts)
+    if parts[-1] == "__init__":
+        parts.pop()
+    if parts:
+        hidden.append(".".join(parts))
 
 a = Analysis(
     [str(root / "packaging" / "windows" / "launcher.py")],

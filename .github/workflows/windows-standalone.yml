@@ -8,6 +8,7 @@ on:
 jobs:
   build-windows:
     runs-on: windows-2022
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +20,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Build standalone executable
+        timeout-minutes: 12
         shell: pwsh
         run: ./packaging/windows/build.ps1
       - name: Smoke test executable
