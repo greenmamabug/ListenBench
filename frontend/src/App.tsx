@@ -15,6 +15,7 @@ import { btnBase, btnSecondary } from './components/buttonStyles';
 import { UI_BASE } from './urlPrefix';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ListenBench = lazy(() => import('./pages/ListenBench'));
 const FeedDetail = lazy(() => import('./pages/FeedDetail'));
 const KeyedEpisodeDetail = lazy(() => import('./pages/EpisodeDetail').then(
   (module) => ({ default: module.KeyedEpisodeDetail }),
@@ -85,7 +86,8 @@ const router = createBrowserRouter(
           path: '/',
           element: <Layout />,
           children: [
-            { index: true, element: <Dashboard /> },
+            { index: true, element: <ListenBench /> },
+            { path: 'library', element: <Dashboard /> },
             { path: 'feeds/:slug', element: <FeedDetail /> },
             { path: 'feeds/:slug/episodes/:episodeId', element: <KeyedEpisodeDetail /> },
             { path: 'add', element: <AddFeed /> },

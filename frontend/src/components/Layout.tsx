@@ -19,8 +19,9 @@ import { IS_DEMO } from '../demo/flag';
 // `tab` puts a route in the phone tab bar: its icon and its position there (Queue sits before History).
 type NavItem = { to: string; label: string; tab?: { Icon: LucideIcon; order: number }; phoneMenu?: false };
 const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Feeds', tab: { Icon: LayoutGrid, order: 1 } },
-  { to: '/add', label: 'Add feed', phoneMenu: false },
+  { to: '/', label: 'Studio', tab: { Icon: LayoutGrid, order: 1 } },
+  { to: '/library', label: 'Library' },
+  { to: '/add', label: 'Import', phoneMenu: false },
   { to: '/patterns', label: 'Patterns', tab: { Icon: FingerprintPattern, order: 2 } },
   { to: '/history', label: 'History', tab: { Icon: Clock, order: 4 } },
   { to: '/stats', label: 'Stats', tab: { Icon: ChartColumn, order: 5 } },
@@ -121,11 +122,7 @@ function Layout() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-8">
               <Link to="/" className={`touch-target flex h-11 shrink-0 items-center ${focusRing} xl:h-auto`}>
-                <img
-                  src={uiUrl(theme === 'dark' ? '/logo-dark.svg' : '/logo.svg')}
-                  alt="MinusPod"
-                  className="h-7 xl:h-8"
-                />
+                <span className="lb-brand"><span className="lb-brand-icon" aria-hidden="true">≋</span>ListenBench<span className="lb-brand-dot">.</span></span>
               </Link>
               <nav className="hidden shrink-0 gap-4 xl:flex">
                 {NAV_ITEMS.map((item) => (

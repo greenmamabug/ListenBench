@@ -1,5 +1,17 @@
 # ListenBench status
 
+## Local web interface update
+
+- Studio home now opens at `/ui/`, with a distinct ListenBench identity,
+  bright hero, rounded controls, responsive discovery panel and clear navigation.
+- Listen Notes API key setup is on the home screen. Search results connect to
+  the existing add-feed API; the existing library moved to `/ui/library`.
+- Production frontend compilation and the local HTTP liveness check pass.
+- A live Listen Notes request still requires an operator-provided API key.
+- Content-policy rule persistence, review/approval UI and independent export
+  profiles are unfinished. The earlier standalone packaging success verified
+  startup only; it was not evidence those product features were complete.
+
 ## Phase 0 audit
 
 - Base: MinusPod repository cloned from `https://github.com/ttlequals0/minuspod.git`.

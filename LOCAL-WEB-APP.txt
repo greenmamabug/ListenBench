@@ -1,0 +1,27 @@
+ListenBench local web app
+
+The browser interface is served by the audio engine on your own computer.
+It is not a hosted website. Listen Notes requires your own API key.
+
+Already downloaded the standalone Windows package?
+1. Close ListenBench, including its console window.
+2. Extract ListenBench-web-interface.zip into the folder containing ListenBench.exe.
+3. Allow the _internal/static/ui files to be replaced.
+4. Run ListenBench.exe and refresh the browser at http://127.0.0.1:8765/ui/.
+   If the old interface remains, press Ctrl+Shift+R.
+
+Running from source (Python 3.12, Node.js, FFmpeg required):
+1. python -m venv .venv
+2. Activate the environment and install requirements.txt, then waitress.
+3. In frontend: npm ci, then npm run build.
+4. From the project root: python packaging/run-local.py
+5. Open http://127.0.0.1:8765/ui/.
+
+Implemented in this interface:
+- ListenBench studio home, refreshed branding, light default, rounded controls.
+- Direct Listen Notes API key setup and podcast search.
+- Add search results to the existing podcast library.
+- Access existing import, episode editor, processing queue and settings.
+
+Not finished: persistent content-policy rules and their review/approval UI,
+independent export profiles, and hosted deployment.

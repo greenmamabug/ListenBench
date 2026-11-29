@@ -41,8 +41,8 @@ const pwa = () => VitePWA({
         ],
       },
       manifest: {
-        name: 'MinusPod',
-        short_name: 'MinusPod',
+        name: 'ListenBench',
+        short_name: 'ListenBench',
         description: 'Podcast ad removal and feed management',
         theme_color: '#2ea8c7',
         background_color: '#f1f4f6',
