@@ -1,7 +1,18 @@
 ListenBench local web app
 
 The browser interface is served by the audio engine on your own computer.
-It is not a hosted website. Listen Notes requires your own API key.
+It is not a hosted website. The browser sign-in workflow needs Edge or Chrome.
+The optional directory-search API workflow requires your own API key.
+
+Browser sign-in (requires the new full package, not the older interface ZIP):
+1. Click Open Listen Notes & sign in on the Studio home page.
+2. Sign in on Listen Notes in the separate browser window.
+3. Open a podcast page and click the green Send podcast to ListenBench button.
+4. Return to ListenBench, review its RSS URL and click Import podcast.
+5. Choose an episode from that podcast's library page.
+Only RSS links exposed by the selected page are imported. If no RSS link is
+available, the app reports this. Account credentials are never exported.
+The separate browser profile retains your login locally for next time.
 
 Already downloaded the standalone Windows package?
 1. Close ListenBench, including its console window.
