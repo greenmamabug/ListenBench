@@ -1,11 +1,20 @@
 $ErrorActionPreference = "Stop"
+Set-StrictMode -Version Latest
+
+function Invoke-Checked {
+    param([Parameter(Mandatory = $true)][scriptblock]$Command)
+    & $Command
+    if ($LASTEXITCODE -ne 0) {
+        throw "Command failed with exit code $LASTEXITCODE"
+    }
+}
 $Root = Resolve-Path (Join-Path $PSScriptRoot "../..")
 Set-Location $Root
 
 if (-not (Test-Path "static/ui/index.html")) {
     Push-Location frontend
-    npm ci --no-audit --no-fund
-    npm run build
+    Invoke-Checked { npm ci --no-audit --no-fund }
+    Invoke-Checked { npm run build }
     Pop-Location
 }
 
@@ -19,7 +28,13 @@ if (-not (Test-Path "packaging/windows/bin/ffmpeg.exe")) {
 }
 
 py -3 -m venv packaging/windows/.venv
-& packaging/windows/.venv/Scripts/python.exe -m pip install --upgrade pip
-& packaging/windows/.venv/Scripts/python.exe -m pip install -r requirements.txt -r packaging/windows/requirements.txt
-& packaging/windows/.venv/Scripts/python.exe -m PyInstaller --clean --noconfirm packaging/windows/ListenBench.spec
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install --upgrade pip }
+# The upstream lockfile includes this optional backport, which has no published
+# Windows wheel. This app does not directly use it; install the remaining pins.
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r requirements.txt --no-deps }
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r packaging/windows/requirements.txt }
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m PyInstaller --clean --noconfirm packaging/windows/ListenBench.spec }
+if (-not (Test-Path "dist/ListenBench/ListenBench.exe")) {
+    throw "PyInstaller completed without producing ListenBench.exe"
+}
 Write-Host "Built dist/ListenBench/ListenBench.exe"
