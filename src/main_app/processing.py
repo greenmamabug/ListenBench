@@ -1087,7 +1087,8 @@ def process_episode(slug: str, episode_id: str, episode_url: str,
             # process_episode returns the cuts ffmpeg actually applied (merged,
             # <10s-filtered, end-trimmed); verification mapping and assets must use
             # that list, not the requested one. 'beep' is derived here, not stored.
-            audio_segments = [dict(ad, beep=(ad['action_applied'] == 'beep'))
+            audio_segments = [dict(ad, beep=(ad['action_applied'] == 'beep'),
+                                   mute=(ad['action_applied'] == 'mute'))
                               for ad in ads_to_remove]
             # keep_ads barrier the render for the same reason as on the
             # pass-2 and manual recut paths.

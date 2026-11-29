@@ -656,12 +656,12 @@ def _pass2_cuts_in_original(recut_applied, pass1_cuts):
 
 def _pass1_action_for_applied_cut(cut, pass1_markers):
     """Return the action shared by markers covered by one rendered pass-1 cut."""
-    if 'beep' in cut:
-        return 'beep' if cut['beep'] else 'remove'
+    if 'beep' in cut or 'mute' in cut:
+        return 'mute' if cut.get('mute') else 'beep' if cut['beep'] else 'remove'
     actions = {
         marker.get('action_applied')
         for marker in pass1_markers or []
-        if marker.get('action_applied') in ('remove', 'beep')
+        if marker.get('action_applied') in ('remove', 'mute', 'beep')
         and _covered_by_cuts(marker, [cut])
     }
     return actions.pop() if len(actions) == 1 else None
@@ -686,7 +686,7 @@ def _crosspass_cut_plan(pass1_cuts, pass1_markers, pass2_original_cuts,
             _crosspass_sources={'pass1'}))
     for cut in pass2_original_cuts:
         action = cut.get('action_applied')
-        if action not in ('remove', 'beep'):
+        if action not in ('remove', 'mute', 'beep'):
             return None
         candidates.append(dict(cut, _crosspass_sources={'pass2'}))
     if any(
@@ -753,7 +753,8 @@ def _rerender_crosspass_from_original(slug, episode_id, original_audio_path,
                                       local_audio_processor, cut_barriers,
                                       hard_barriers=None):
     """Render a final cross-pass union without mutating either input on failure."""
-    audio_segments = [dict(cut, beep=(cut['action_applied'] == 'beep'))
+    audio_segments = [dict(cut, beep=(cut['action_applied'] == 'beep'),
+                            mute=(cut['action_applied'] == 'mute'))
                       for cut in planned_cuts]
     result = local_audio_processor.process_episode(
         original_audio_path, audio_segments, cut_barriers=cut_barriers,
@@ -893,7 +894,8 @@ def _recut_processed_audio(slug, episode_id, processed_path, v_ads_to_cut,
     # 'beep' is derived from action_applied, same as the pass-1 call site,
     # so a marker stamped beep in an earlier pass renders as beep here too
     # instead of silently falling back to a full remove.
-    audio_segments = [dict(ad, beep=(ad.get('action_applied') == 'beep'))
+    audio_segments = [dict(ad, beep=(ad.get('action_applied') == 'beep'),
+                           mute=(ad.get('action_applied') == 'mute'))
                       for ad in v_ads_to_cut]
     recut_result = local_audio_processor.process_episode(
         processed_path, audio_segments,

@@ -28,6 +28,7 @@ from utils.ratelimit_storage import (
 )
 from utils.text import extract_text_in_range
 from sponsor_service import SponsorService
+from content_policy import ContentRule, screen_transcript
 
 logger = logging.getLogger('podcast.api')
 
@@ -612,6 +613,33 @@ def _find_similar_pattern(db, pattern_data: dict) -> dict | None:
             return p
 
     return None
+
+
+@api.post('/content-policy/screen')
+def screen_content_policy():
+    """Screen a cached transcript without invoking transcription or ad detection.
+
+    The caller owns persistence and approval. This endpoint intentionally returns flags only;
+    a reviewed ``mute`` flag can later be submitted as a source-time mute edit.
+    """
+    payload = request.get_json(silent=True) or {}
+    transcript = payload.get('transcript')
+    raw_rules = payload.get('rules')
+    if not isinstance(transcript, list) or not isinstance(raw_rules, list):
+        return jsonify({'error': 'transcript and rules must be arrays'}), 400
+    if len(transcript) > 10000 or len(raw_rules) > 500:
+        return jsonify({'error': 'transcript or rules exceeds the request limit'}), 413
+    try:
+        rules = [ContentRule(
+            id=str(rule['id']), category=str(rule.get('category', 'custom')),
+            pattern=str(rule['pattern']), severity=str(rule.get('severity', 'review')),
+            action=str(rule.get('action', 'flag')), is_regex=bool(rule.get('isRegex', False)),
+            enabled=bool(rule.get('enabled', True)),
+        ) for rule in raw_rules]
+        flags = screen_transcript(transcript, rules)
+    except (KeyError, TypeError, ValueError, re.error) as exc:
+        return jsonify({'error': f'invalid content policy: {exc}'}), 400
+    return jsonify({'flags': [flag.to_dict() for flag in flags], 'transcriptionReused': True})
 
 
 # Import all sub-modules to trigger route registration. `status` is aliased so

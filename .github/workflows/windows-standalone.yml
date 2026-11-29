@@ -1,0 +1,35 @@
+name: Build Windows standalone
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build standalone executable
+        shell: pwsh
+        run: ./packaging/windows/build.ps1
+      - name: Smoke test executable
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist/ListenBench/ListenBench.exe -PassThru
+          Start-Sleep -Seconds 8
+          try { Invoke-WebRequest http://127.0.0.1:8765/api/v1/health -UseBasicParsing | Out-Null }
+          finally { Stop-Process -Id $p.Id -Force }
+      - name: Package artifact
+        shell: pwsh
+        run: Compress-Archive -Path dist/ListenBench -DestinationPath ListenBench-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ListenBench-windows-x64
+          path: ListenBench-windows-x64.zip

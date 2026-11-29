@@ -476,6 +476,7 @@ function Settings() {
   const [podcastSearchProvider, setPodcastSearchProvider] = useState('');
   const [podcastIndexApiKey, setPodcastIndexApiKey] = useState('');
   const [podcastIndexApiSecret, setPodcastIndexApiSecret] = useState('');
+  const [listenNotesApiKey, setListenNotesApiKey] = useState('');
   const [retentionDays, setRetentionDays] = useState(30);
   const [originalRetentionDays, setOriginalRetentionDays] = useState(30);
   const [keepOriginalAudio, setKeepOriginalAudio] = useState(true);
@@ -1116,14 +1117,14 @@ function Settings() {
   const hasChanges = !!settings && (
     Object.keys(computeChangedFields()).length > 0
     || reviewerPatternsChanged()
-    || (podcastIndexApiKey !== '' && podcastIndexApiSecret !== '')
+    || podcastIndexApiKey !== '' || podcastIndexApiSecret !== '' || listenNotesApiKey !== ''
   );
 
   // Mirror hasChanges into render-readable state so the hydration guard above
   // (which runs before hasChanges is defined) skips re-seeding while dirty.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setFormDirty(hasChanges); }, [hasChanges]);
-  useUnsavedChanges(hasChanges || podcastIndexApiKey !== '' || podcastIndexApiSecret !== ''
+  useUnsavedChanges(hasChanges || podcastIndexApiKey !== '' || podcastIndexApiSecret !== '' || listenNotesApiKey !== ''
     || (!!retention && (retentionDays !== (retention.retentionDays || 30)
       || originalRetentionDays !== (retention.originalRetentionDays ?? retention.retentionDays ?? 30)
       || retentionEnabled !== retention.enabled))
@@ -1147,6 +1148,7 @@ function Settings() {
       const payload = computeChangedFields();
       if (podcastIndexApiKey) payload.podcastIndexApiKey = podcastIndexApiKey;
       if (podcastIndexApiSecret) payload.podcastIndexApiSecret = podcastIndexApiSecret;
+      if (listenNotesApiKey) payload.listenNotesApiKey = listenNotesApiKey;
       // Only when the preflight answered: a build without that endpoint
       // cannot act on the field, so it is not sent one.
       if ((primaryAccountChanged || secondaryAccountChanged)
@@ -1450,6 +1452,9 @@ function Settings() {
           podcastIndexApiKeyConfigured={settings?.podcastIndexApiKeyConfigured}
           podcastIndexApiKey={podcastIndexApiKey}
           podcastIndexApiSecret={podcastIndexApiSecret}
+          listenNotesApiKeyConfigured={settings?.listenNotesApiKeyConfigured}
+          listenNotesApiKey={listenNotesApiKey}
+          onListenNotesApiKeyChange={setListenNotesApiKey}
           onApiKeyChange={setPodcastIndexApiKey}
           onApiSecretChange={setPodcastIndexApiSecret}
           onConnectionTest={testPodcastIndex}

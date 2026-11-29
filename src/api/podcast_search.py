@@ -12,6 +12,7 @@ from config import (
     HTTP_MAX_REDIRECTS_API, HTTP_TIMEOUT_API,
     PODCAST_SEARCH_PROVIDERS, SEARCH_PROVIDER_ITUNES,
     SEARCH_PROVIDER_PODCASTINDEX,
+    SEARCH_PROVIDER_LISTEN_NOTES,
 )
 from utils.connection_probe import run_probe, parse_probe_json, probe_snippet
 from utils.safe_http import URLTrust, safe_get
@@ -24,6 +25,7 @@ logger = logging.getLogger('podcast.api')
 _SEARCH_BYTERM_URL = 'https://api.podcastindex.org/api/1.0/search/byterm'
 # Apple's keyless directory search; returns feedUrl per result.
 _ITUNES_SEARCH_URL = 'https://itunes.apple.com/search'
+_LISTEN_NOTES_SEARCH_URL = 'https://listen-api.listennotes.com/api/v2/search'
 
 
 def resolve_search_provider() -> str:
@@ -43,10 +45,18 @@ def resolve_search_provider() -> str:
 def search_provider_ready() -> bool:
     """Whether the effective provider (resolve_search_provider) can actually
     run: iTunes needs no key, PodcastIndex needs both credentials saved."""
-    if resolve_search_provider() != SEARCH_PROVIDER_PODCASTINDEX:
+    provider = resolve_search_provider()
+    if provider == SEARCH_PROVIDER_ITUNES:
         return True
+    if provider == SEARCH_PROVIDER_LISTEN_NOTES:
+        return bool(_get_listen_notes_api_key())
     api_key, api_secret = _get_podcast_index_credentials()
     return bool(api_key and api_secret)
+
+
+def _get_listen_notes_api_key():
+    return (get_database().get_secret('listen_notes_api_key')
+            or os.environ.get('LISTEN_NOTES_API_KEY', ''))
 
 
 def _podcast_index_headers(api_key: str, api_secret: str) -> dict:
@@ -94,7 +104,7 @@ def search_directory(query: str) -> tuple[list[dict], str]:
         headers = {'User-Agent': 'MinusPod/1.0'}
         params = {'term': query, 'media': 'podcast', 'limit': 10}
         base_url = _ITUNES_SEARCH_URL
-    else:
+    elif provider == SEARCH_PROVIDER_PODCASTINDEX:
         label = 'PodcastIndex'
         api_key, api_secret = _get_podcast_index_credentials()
         if not api_key or not api_secret:
@@ -106,6 +116,17 @@ def search_directory(query: str) -> tuple[list[dict], str]:
         headers = _podcast_index_headers(api_key, api_secret)
         params = {'q': query, 'max': 10, 'fulltext': ''}
         base_url = _SEARCH_BYTERM_URL
+    else:
+        label = 'Listen Notes'
+        api_key = _get_listen_notes_api_key()
+        if not api_key:
+            raise DirectorySearchError(
+                'Listen Notes API key not configured. Set it in Settings or via LISTEN_NOTES_API_KEY.',
+                503,
+            )
+        headers = {'X-ListenAPI-Key': api_key, 'User-Agent': 'ListenBench/1.0'}
+        params = {'q': query, 'type': 'podcast', 'page_size': 10, 'language': 'English'}
+        base_url = _LISTEN_NOTES_SEARCH_URL
 
     qs = '&'.join(f"{k}={requests.utils.requote_uri(str(v))}" for k, v in params.items())
     endpoint = f"{base_url}?{qs}"
@@ -145,7 +166,7 @@ def search_directory(query: str) -> tuple[list[dict], str]:
             'author': r.get('artistName', ''),
             'link': r.get('collectionViewUrl', ''),
         } for r in data.get('results', []) if r.get('feedUrl')]
-    else:
+    elif provider == SEARCH_PROVIDER_PODCASTINDEX:
         results = [{
             'id': feed.get('id'),
             'title': feed.get('title', ''),
@@ -155,6 +176,16 @@ def search_directory(query: str) -> tuple[list[dict], str]:
             'author': feed.get('author', ''),
             'link': feed.get('link', ''),
         } for feed in data.get('feeds', [])]
+    else:
+        results = [{
+            'id': podcast.get('id'),
+            'title': podcast.get('title_original') or podcast.get('title', ''),
+            'description': podcast.get('description_original') or podcast.get('description', ''),
+            'artworkUrl': podcast.get('image') or podcast.get('thumbnail', ''),
+            'feedUrl': podcast.get('rss'),
+            'author': podcast.get('publisher_original') or podcast.get('publisher', ''),
+            'link': podcast.get('website') or f"https://www.listennotes.com/c/{podcast.get('id')}/",
+        } for podcast in data.get('results', []) if podcast.get('rss')]
     return results, provider
 
 

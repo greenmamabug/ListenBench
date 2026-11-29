@@ -216,7 +216,7 @@ def _partition_cut_actions(ads_to_remove, actions_map):
     """
     for ad in ads_to_remove:
         action = effective_resolved_action(ad, actions_map)
-        if action not in ('remove', 'beep'):
+        if action not in ('remove', 'mute', 'beep'):
             action = DEFAULT_SEGMENT_ACTION
         ad['action_applied'] = action
     return ads_to_remove
@@ -271,7 +271,7 @@ def _learn_from_applied_cut_ads(slug, episode_id, cut_ads, markers,
         # A carved fragment is part of a read, not a whole one.
         if (marker is None or not ad.get('was_cut') or not marker.get('was_cut')
                 or is_carved(marker) or is_pending_review(marker)
-                or marker.get('action_applied') not in ('remove', 'beep')
+                or marker.get('action_applied') not in ('remove', 'mute', 'beep')
                 or marker['start'] != ad['start'] or marker['end'] != ad['end']
                 or not _covered_by_cuts(marker, applied_cuts, original_duration)):
             continue

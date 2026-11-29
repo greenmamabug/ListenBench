@@ -52,6 +52,32 @@ def test_sound_off_actual_remove_without_replacement_file(source, tmp_path):
     assert get_audio_duration(str(output)) == pytest.approx(get_audio_duration(str(source)) - 10, abs=.1)
 
 
+def test_mute_preserves_span_duration_without_replacement_audio(source, tmp_path):
+    output = tmp_path / 'muted.mp3'
+    processor = AudioProcessor(replacement_sound_enabled=False,
+                               replace_audio_path=str(tmp_path / 'absent.mp3'))
+
+    applied = processor.remove_ads(
+        str(source), [{'start': 20, 'end': 30, 'mute': True}], str(output))
+
+    assert applied == [{'start': 20, 'end': 30, 'mute': True, 'replacement_duration': 10}]
+    assert get_audio_duration(str(output)) == pytest.approx(get_audio_duration(str(source)), abs=.1)
+
+
+def test_mute_and_remove_mix_without_changing_remove_timeline(source, tmp_path):
+    output = tmp_path / 'mixed.mp3'
+    processor = AudioProcessor(replacement_sound_enabled=False)
+
+    applied = processor.remove_ads(
+        str(source), [
+            {'start': 10, 'end': 20},
+            {'start': 30, 'end': 35, 'mute': True},
+        ], str(output))
+
+    assert [item['replacement_duration'] for item in applied] == [0.0, 5]
+    assert get_audio_duration(str(output)) == pytest.approx(get_audio_duration(str(source)) - 10, abs=.1)
+
+
 @pytest.mark.parametrize('beeps', [1, 2])
 def test_sound_off_mixed_actions_split_only_actual_fillers(source, tmp_path, monkeypatch, beeps):
     output = tmp_path / 'output.mp3'

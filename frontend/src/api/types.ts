@@ -1144,6 +1144,7 @@ export interface Settings {
   modelPricingOverrides: { value: ModelPricingOverrides; isDefault: boolean };
   apiKeyConfigured: boolean;
   podcastIndexApiKeyConfigured: boolean;
+  listenNotesApiKeyConfigured: boolean;
   youtubeEnabled: SettingValueBoolean;
   youtubeApiKeyConfigured: boolean;
   podcastSearchProvider: SettingValue;
@@ -1298,6 +1299,10 @@ export interface Settings {
 export type AffectedRunsAction = 'requeue' | 'cancel';
 
 export interface UpdateSettingsPayload {
+  podcastSearchProvider?: string;
+  podcastIndexApiKey?: string;
+  podcastIndexApiSecret?: string;
+  listenNotesApiKey?: string;
   // Sent only when the affected-runs preflight answered, so a build without
   // that endpoint never receives a field it cannot act on.
   affectedRunsAction?: AffectedRunsAction;
@@ -1496,9 +1501,6 @@ export interface UpdateSettingsPayload {
   whisperApiModel?: string;
   whisperLanguage?: string;
   whisperComputeType?: string;
-  podcastIndexApiKey?: string;
-  podcastIndexApiSecret?: string;
-  podcastSearchProvider?: string;
   // Per-stage LLM tunables. Null clears the stored value (returns to default).
   detectionTemperature?: number | null;
   detectionMaxTokens?: number | null;

@@ -332,6 +332,7 @@ def _build_settings_payload():
     whisper_max_attempts = _int_setting('whisper_max_attempts')
 
     podcast_index_api_key = common._setting_value(settings, 'podcast_index_api_key', '') or os.environ.get('PODCAST_INDEX_API_KEY', '')
+    listen_notes_api_key = db.get_secret('listen_notes_api_key') or os.environ.get('LISTEN_NOTES_API_KEY', '')
 
     # Whisper backend settings (env var defaults, resolved via the registry)
     default_whisper_backend = registry_default('whisper_backend')
@@ -750,6 +751,7 @@ def _build_settings_payload():
         'providerBMaxRetries': _sv('secondary_llm_max_retries', provider_b_max_retries),
         'whisperMaxAttempts': _sv('whisper_max_attempts', whisper_max_attempts),
         'podcastIndexApiKeyConfigured': bool(podcast_index_api_key),
+        'listenNotesApiKeyConfigured': bool(listen_notes_api_key),
         'youtubeEnabled': _sv('youtube_enabled', yt_settings.load_global(db).enabled),
         'youtubeApiKeyConfigured': bool(yt_settings.api_key(db)),
         # Resolved, not raw: unset falls back to PodcastIndex when its credentials exist (older

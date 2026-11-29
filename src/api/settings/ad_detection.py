@@ -1785,7 +1785,7 @@ def _apply_positional_prior_fields(db, data):
 
 
 def _apply_podcast_index_fields(db, data):
-    """Persist podcast search provider choice and PodcastIndex credentials."""
+    """Persist podcast search provider credentials."""
     if 'podcastSearchProvider' in data:
         provider = data['podcastSearchProvider']
         if provider not in PODCAST_SEARCH_PROVIDERS:
@@ -1808,6 +1808,12 @@ def _apply_podcast_index_fields(db, data):
         except SecretWriteRejected:
             return error_response('provider_crypto_unavailable', 409)
         logger.info("Updated Podcast Index API secret")
+    if 'listenNotesApiKey' in data:
+        try:
+            set_or_clear_secret(db, 'listen_notes_api_key', data['listenNotesApiKey'])
+        except SecretWriteRejected:
+            return error_response('provider_crypto_unavailable', 409)
+        logger.info("Updated Listen Notes API key")
     return None
 
 

@@ -132,7 +132,7 @@ ALL_HOLD_REASONS = frozenset(v for k, v in globals().items() if k.startswith('HO
 # resolution defaults (see normalize_segment_category).
 SEGMENT_CATEGORIES = ('sponsor', 'cross_promo', 'self_promo', 'interaction',
                       'intro', 'outro', 'recap')
-SEGMENT_ACTIONS = ('remove', 'beep', 'keep', 'mark')
+SEGMENT_ACTIONS = ('remove', 'mute', 'beep', 'keep', 'mark')
 DEFAULT_SEGMENT_ACTION = 'remove'
 
 
@@ -610,7 +610,8 @@ CORRECTION_MATCH_MIN_COVERAGE = 0.5
 # choice in Settings always wins (see resolve_search_provider).
 SEARCH_PROVIDER_ITUNES = 'itunes'
 SEARCH_PROVIDER_PODCASTINDEX = 'podcastindex'
-PODCAST_SEARCH_PROVIDERS = (SEARCH_PROVIDER_ITUNES, SEARCH_PROVIDER_PODCASTINDEX)
+SEARCH_PROVIDER_LISTEN_NOTES = 'listennotes'
+PODCAST_SEARCH_PROVIDERS = (SEARCH_PROVIDER_ITUNES, SEARCH_PROVIDER_PODCASTINDEX, SEARCH_PROVIDER_LISTEN_NOTES)
 
 # ============================================================
 # Processing Limits

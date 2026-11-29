@@ -6,7 +6,7 @@
 export const focusRing = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
 // One chrome and one height for every text field, select, and textarea.
-const fieldChrome = `px-3 py-2 rounded border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground ${focusRing}`;
+const fieldChrome = `px-3 py-2 rounded-xl border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground shadow-sm ${focusRing}`;
 export const inputBase = `min-h-10 ${fieldChrome}`;
 export const selectBase = inputBase;
 // Textareas size by rows, so no min-height.

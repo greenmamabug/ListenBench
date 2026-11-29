@@ -270,8 +270,8 @@ class AudioProcessor:
                 for barrier in cut_barriers or []
             )
 
-        # Merge segments with < 1 second gaps. Remove and beep spans render
-        # differently below, so the gap check also requires matching 'beep' status.
+        # Merge segments with < 1 second gaps. Remove, beep, and mute spans render
+        # differently below, so only like-for-like actions may merge.
         merged_ads = []
         current_segment = None
         for ad in sorted_segments:
@@ -287,7 +287,8 @@ class AudioProcessor:
                                          or current_segment.get('_confirmed_cut')
                                          or current_segment.get('_precise_end')
                                          or precise_start))
-                    and ad.get('beep', False) == current_segment.get('beep', False)):
+                    and ad.get('beep', False) == current_segment.get('beep', False)
+                    and ad.get('mute', False) == current_segment.get('mute', False)):
                 # Extend current segment (use max to handle overlapping/contained ads)
                 if ad['end'] > current_segment['end']:
                     current_segment['end'] = ad['end']
@@ -315,7 +316,7 @@ class AudioProcessor:
                                    '_precise_end': precise_end,
                                    '_locked_start': confirmed_cut or precise_start,
                                    '_locked_end': confirmed_cut or precise_end}
-                for key in ('reason', 'confidence', 'detection_stage', 'beep',
+                for key in ('reason', 'confidence', 'detection_stage', 'beep', 'mute',
                             '_measured_split_fragment'):
                     if key in ad:
                         current_segment[key] = ad[key]
@@ -334,6 +335,7 @@ class AudioProcessor:
             duration = ad['end'] - ad['start']
             measured_split = bool(ad.get('_measured_split_fragment'))
             keep_short = (ad.get('_confirmed_cut')
+                          or ad.get('mute')
                           or ad.get('detection_stage') in ('fingerprint', CUE_MATCH_STAGE)
                           or ad.get('confidence', 0) >= SHORT_CUT_KEEP_CONFIDENCE
                           or measured_split)
@@ -388,7 +390,8 @@ class AudioProcessor:
         for ad in ads:
             span_len = ad['end'] - ad['start']
             ad['replacement_duration'] = (
-                max(span_len, beep_duration) if ad.get('beep')
+                span_len if ad.get('mute')
+                else max(span_len, beep_duration) if ad.get('beep')
                 else beep_duration if self.replacement_sound_enabled else 0.0
             )
 
@@ -447,9 +450,10 @@ class AudioProcessor:
                 return []
 
             beeps = sum(1 for ad in ads if ad.get('beep'))
-            if self.mp3_stream_copy_enabled and beeps:
-                logger.info('MP3 stream copy skipped: beep action on %d ad(s)', beeps)
-            if self.mp3_stream_copy_enabled and not beeps:
+            mutes = sum(1 for ad in ads if ad.get('mute'))
+            if self.mp3_stream_copy_enabled and (beeps or mutes):
+                logger.info('MP3 stream copy skipped: %d beep and %d mute action(s)', beeps, mutes)
+            if self.mp3_stream_copy_enabled and not beeps and not mutes:
                 copied = copy_mp3(
                     input_path, output_path, ads,
                     barriers=[*(cut_barriers or []), *(hard_barriers or [])],
@@ -515,6 +519,18 @@ class AudioProcessor:
                     filter_parts.append(f"{chain}[s{segment_idx}]")
                     concat_parts.append(f"[s{segment_idx}]")
                     segment_idx += 1
+
+                # Mute is a source-time, duration-preserving silence span. Derive it from the
+                # original input rather than inserting the replacement clip so its exact duration
+                # survives encoding and it remains distinguishable from an ad cut.
+                if ad.get('mute'):
+                    mute_chain = (f"[0:a]atrim={ad_start}:{ad_end},asetpts=PTS-STARTPTS,"
+                                  f"volume=0{conform}[mute{segment_idx}]")
+                    filter_parts.append(mute_chain)
+                    concat_parts.append(f"[mute{segment_idx}]")
+                    current_time = ad_end
+                    segment_idx += 1
+                    continue
 
                 # Add single replacement audio with fades and volume reduction to 40%
                 if ad['replacement_duration'] == 0:

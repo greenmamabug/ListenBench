@@ -58,12 +58,13 @@ export function rejectLabel(category?: string | null): string {
   return 'Keep';
 }
 
-export type SegmentAction = 'remove' | 'beep' | 'keep' | 'mark';
+export type SegmentAction = 'remove' | 'mute' | 'beep' | 'keep' | 'mark';
 
-export const SEGMENT_ACTIONS: SegmentAction[] = ['remove', 'beep', 'keep', 'mark'];
+export const SEGMENT_ACTIONS: SegmentAction[] = ['remove', 'mute', 'beep', 'keep', 'mark'];
 
 export const SEGMENT_ACTION_LABELS: Record<SegmentAction, string> = {
   remove: 'Remove',
+  mute: 'Mute',
   beep: 'Beep',
   keep: 'Keep',
   mark: 'Mark',

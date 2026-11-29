@@ -524,7 +524,8 @@ def _recut_episode(slug, episode_id, episode_title, podcast_name,
         common._publish_status('update_job_stage', slug, episode_id, "recut:processing", 60)
         # 'beep' is derived from action_applied so a marker stamped beep in
         # an earlier pass still renders as beep on recut, not a full remove.
-        audio_segments = [dict(ad, beep=(ad.get('action_applied') == 'beep'))
+        audio_segments = [dict(ad, beep=(ad.get('action_applied') == 'beep'),
+                               mute=(ad.get('action_applied') == 'mute'))
                           for ad in ads_to_remove]
         # Kept markers barrier the render so the <1s-gap merge and the
         # end-of-episode extension cannot swallow kept audio (same

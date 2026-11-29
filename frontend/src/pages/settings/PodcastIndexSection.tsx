@@ -10,6 +10,9 @@ interface PodcastIndexSectionProps {
   podcastIndexApiKeyConfigured: boolean | undefined;
   podcastIndexApiKey: string;
   podcastIndexApiSecret: string;
+  listenNotesApiKeyConfigured: boolean | undefined;
+  listenNotesApiKey: string;
+  onListenNotesApiKeyChange: (key: string) => void;
   onApiKeyChange: (key: string) => void;
   onApiSecretChange: (secret: string) => void;
   onConnectionTest: () => Promise<ConnectionTestResult>;
@@ -23,12 +26,16 @@ function PodcastIndexSection({
   podcastIndexApiSecret,
   onApiKeyChange,
   onApiSecretChange,
+  listenNotesApiKeyConfigured,
+  listenNotesApiKey,
+  onListenNotesApiKeyChange,
   onConnectionTest,
 }: PodcastIndexSectionProps) {
   // The test uses the saved credentials; block it while unsaved drafts sit
   // in the form so it cannot green-light stale values.
   const draftsPending = podcastIndexApiKey !== '' || podcastIndexApiSecret !== '';
   const usingPodcastIndex = searchProvider === 'podcastindex';
+  const usingListenNotes = searchProvider === 'listennotes';
   return (
     <CollapsibleSection title="Podcast search" storageKey="settings-section-podcast-index" anchorId="podcast-index">
       <div className="space-y-4">
@@ -49,11 +56,14 @@ function PodcastIndexSection({
           >
             <option value="itunes">iTunes (no setup needed)</option>
             <option value="podcastindex">PodcastIndex.org (API key required)</option>
+            <option value="listennotes">Listen Notes (API key required)</option>
           </select>
           <p id="podcastSearchProvider-help" className="mt-1 text-sm text-muted-foreground">
             {usingPodcastIndex
               ? 'Searches the PodcastIndex.org directory using your API credentials.'
-              : "Searches Apple's podcast directory. Nothing to configure."}
+              : usingListenNotes
+                ? 'Searches Listen Notes and returns RSS feeds that ListenBench can download normally.'
+                : "Searches Apple's podcast directory. Nothing to configure."}
           </p>
         </div>
 
@@ -116,6 +126,24 @@ function PodcastIndexSection({
               />
             </div>
           </>
+        )}
+        {usingListenNotes && (
+          <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Create an API key at{' '}
+              <a href="https://www.listennotes.com/api/" target="_blank" rel="noopener noreferrer" className={`text-primary hover:underline ${focusRing}`}>
+                listennotes.com/api
+              </a>. The key stays server-side and is never sent to the browser.
+            </p>
+            <div>
+              <label htmlFor="listenNotesApiKey" className={labelBase}>API Key</label>
+              <input type="password" id="listenNotesApiKey" autoComplete="off"
+                value={listenNotesApiKey} onChange={(e) => onListenNotesApiKeyChange(e.target.value)}
+                placeholder={listenNotesApiKeyConfigured ? '(configured - enter new to change)' : 'Your Listen Notes API key'}
+                className={`${inputBase} w-full font-mono`} />
+            </div>
+            {listenNotesApiKeyConfigured ? <StatusDotBadge tone="success" label="Configured" /> : <StatusDotBadge tone="neutral" label="Not configured" />}
+          </form>
         )}
       </div>
     </CollapsibleSection>

@@ -2,11 +2,11 @@ import { focusRing } from './fieldStyles';
 
 // Compose `${btnBase} ${btnPrimary}`: the base carries size, radius, and focus; the variant carries colour only.
 // Call sites add only layout classes (w-full, gap overrides). btnLg is for page-level form actions.
-const btnShape = 'inline-flex items-center justify-center gap-1.5 text-sm rounded whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none';
+const btnShape = 'inline-flex items-center justify-center gap-1.5 text-sm rounded-xl whitespace-nowrap transition-all shadow-sm hover:-translate-y-px hover:shadow disabled:opacity-50 disabled:pointer-events-none';
 // Shared with the toolbar SegmentedToggle so it stays the height of the buttons beside it.
 export const btnPadY = 'py-1.5';
 export const btnBase = `${btnShape} px-3 ${btnPadY} ${focusRing}`;
-export const btnLg = `${btnShape} px-4 py-2 ${focusRing}`;
+export const btnLg = `${btnShape} px-4 py-2.5 ${focusRing}`;
 export const btnPrimary = 'bg-primary text-primary-foreground hover:bg-primary/90';
 export const btnSecondary = 'bg-secondary text-secondary-foreground hover:bg-secondary/80';
 // Outline-style buttons render with the secondary recipe since 2.60.0 (#534):

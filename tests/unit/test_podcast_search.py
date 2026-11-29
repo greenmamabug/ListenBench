@@ -61,6 +61,13 @@ class TestPodcastSearchCredentials:
             response = client.get('/api/v1/podcast-search?q=test')
         assert response.status_code == 503
 
+    def test_listen_notes_without_key_returns_503(self, client):
+        with patch('api.podcast_search.resolve_search_provider', return_value='listennotes'), \
+             patch('api.podcast_search._get_listen_notes_api_key', return_value=''):
+            response = client.get('/api/v1/podcast-search?q=test')
+        assert response.status_code == 503
+        assert 'listen notes' in response.get_json()['error'].lower()
+
 
 class TestSearchProviderResolution:
     """resolve_search_provider: explicit choice wins; unset preserves the
@@ -192,6 +199,31 @@ class TestItunesSearch:
         headers = mock_get.call_args[1]['headers']
         assert 'X-Auth-Key' not in headers
         assert 'Authorization' not in headers
+
+
+class TestListenNotesSearch:
+    @patch('api.podcast_search.safe_get')
+    @patch('api.podcast_search._get_listen_notes_api_key', return_value='ln-key')
+    @patch('api.podcast_search.resolve_search_provider', return_value='listennotes')
+    def test_maps_rss_results_and_keeps_key_server_side(self, mock_provider, mock_key, mock_get, client):
+        response = MagicMock()
+        response.json.return_value = {'results': [{
+            'id': 'abc123', 'title_original': 'Listen Show',
+            'description_original': 'A show', 'image': 'https://img/show.jpg',
+            'rss': 'https://example.com/feed.xml', 'publisher_original': 'Host',
+            'website': 'https://example.com',
+        }]}
+        response.raise_for_status = MagicMock()
+        mock_get.return_value = response
+
+        result = client.get('/api/v1/podcast-search?q=listen')
+        assert result.status_code == 200
+        row = result.get_json()['results'][0]
+        assert row['id'] == 'abc123'
+        assert row['feedUrl'] == 'https://example.com/feed.xml'
+        assert row['author'] == 'Host'
+        assert 'ln-key' not in result.get_data(as_text=True)
+        assert mock_get.call_args.kwargs['headers']['X-ListenAPI-Key'] == 'ln-key'
 
 
 class TestPodcastSearchAPICall:
