@@ -7,12 +7,13 @@ hidden = collect_submodules("main_app") + collect_submodules("api") + collect_su
 
 a = Analysis(
     [str(root / "packaging" / "windows" / "launcher.py")],
-    pathex=[str(root / "src")],
+    pathex=[str(root / "src"), str(root / "packaging/windows/compat")],
     binaries=[
         (str(root / "packaging" / "windows" / "bin" / "ffmpeg.exe"), "bin"),
         (str(root / "packaging" / "windows" / "bin" / "ffprobe.exe"), "bin"),
     ],
     datas=[
+        (str(root / "version.py"), "."),
         (str(root / "src"), "src"),
         (str(root / "static"), "static"),
         (str(root / "assets"), "assets"),
