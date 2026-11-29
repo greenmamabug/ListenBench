@@ -1,5 +1,6 @@
 # PyInstaller build definition for the Windows standalone bundle.
 from pathlib import Path
+from PyInstaller.building import build_main
 
 root = Path(SPECPATH).parents[1]
 # Do not import application packages during analysis: imports start the app,
@@ -11,6 +12,18 @@ for source in (root / "src").rglob("*.py"):
         parts.pop()
     if parts:
         hidden.append(".".join(parts))
+
+# PyInstaller's Windows DLL discovery imports every collected package again.
+# Local Python packages have no native DLL directories and must not be started
+# during packaging (they acquire service locks and start background threads).
+local_roots = {name.split(".")[0] for name in hidden}
+original_binary_scan = build_main.find_binary_dependencies
+
+def scan_external_dlls(binaries, import_packages, symlink_suppression_patterns):
+    external = [name for name in import_packages if name.split(".")[0] not in local_roots]
+    return original_binary_scan(binaries, external, symlink_suppression_patterns)
+
+build_main.find_binary_dependencies = scan_external_dlls
 
 a = Analysis(
     [str(root / "packaging" / "windows" / "launcher.py")],
