@@ -33,9 +33,12 @@ Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install --u
 # Windows wheel. This app does not directly use it; install the remaining pins.
 # Create a Windows-only copy of the pinned lockfile without that unavailable pin.
 $WindowsRequirements = Join-Path $env:TEMP "listenbench-requirements-windows.txt"
-$FilteredRequirements = Get-Content requirements.txt | Where-Object { $_ -notmatch '^backports-zstd==' }
+$FilteredRequirements = Get-Content requirements.txt | Where-Object {
+    $_ -notmatch '^backports-zstd==' -and $_ -notmatch '^onnxruntime=='
+}
 Set-Content -Path $WindowsRequirements -Value $FilteredRequirements -Encoding utf8
-Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r $WindowsRequirements -r packaging/windows/requirements.txt }
+# Install the wheel-only Windows ONNX runtime supported by Python 3.12.
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install --only-binary=:all: -r $WindowsRequirements -r packaging/windows/requirements.txt onnxruntime==1.26.1 }
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m PyInstaller --clean --noconfirm packaging/windows/ListenBench.spec }
 if (-not (Test-Path "dist/ListenBench/ListenBench.exe")) {
     throw "PyInstaller completed without producing ListenBench.exe"
