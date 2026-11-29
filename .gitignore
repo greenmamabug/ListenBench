@@ -207,5 +207,8 @@ smoke/results/*
 .superpowers/
 superpowers/
 
+# Windows-incompatible benchmark prompt cache filenames contain a colon.
+benchmarks/llm/results/raw/prompts/sha256:*
+
 # Git worktrees checked out inside the repo
 .worktrees/
