@@ -27,18 +27,12 @@ if (-not (Test-Path "packaging/windows/bin/ffmpeg.exe")) {
     Copy-Item (Get-ChildItem "$env:TEMP\listenbench-ffmpeg" -Recurse -Filter ffprobe.exe | Select-Object -First 1).FullName packaging/windows/bin/ffprobe.exe
 }
 
-py -3 -m venv packaging/windows/.venv
+Invoke-Checked { python -c "import sys; print(sys.executable, sys.version); assert sys.version_info[:2] == (3, 12), 'Build requires Python 3.12'" }
+Invoke-Checked { python -m venv packaging/windows/.venv }
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install --upgrade pip }
-# The upstream lockfile includes this optional backport, which has no published
-# Windows wheel. This app does not directly use it; install the remaining pins.
-# Create a Windows-only copy of the pinned lockfile without that unavailable pin.
-$WindowsRequirements = Join-Path $env:TEMP "listenbench-requirements-windows.txt"
-$FilteredRequirements = Get-Content requirements.txt | Where-Object {
-    $_ -notmatch '^backports-zstd==' -and $_ -notmatch '^onnxruntime=='
-}
-Set-Content -Path $WindowsRequirements -Value $FilteredRequirements -Encoding utf8
-# Install the wheel-only Windows ONNX runtime supported by Python 3.12.
-Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install --only-binary=:all: -r $WindowsRequirements -r packaging/windows/requirements.txt onnxruntime==1.26.1 }
+# Use the original hashed lockfile with its intended Python 3.12 interpreter.
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r requirements.txt }
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r packaging/windows/requirements.txt }
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m PyInstaller --clean --noconfirm packaging/windows/ListenBench.spec }
 if (-not (Test-Path "dist/ListenBench/ListenBench.exe")) {
     throw "PyInstaller completed without producing ListenBench.exe"
