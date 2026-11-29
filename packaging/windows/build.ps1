@@ -30,8 +30,13 @@ if (-not (Test-Path "packaging/windows/bin/ffmpeg.exe")) {
 Invoke-Checked { python -c "import sys; print(sys.executable, sys.version); assert sys.version_info[:2] == (3, 12), 'Build requires Python 3.12'" }
 Invoke-Checked { python -m venv packaging/windows/.venv }
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install --upgrade pip }
-# Use the original hashed lockfile with its intended Python 3.12 interpreter.
-Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r requirements.txt }
+# Keep every locked version, while allowing pip to resolve Windows-only
+# transitive dependencies (such as colorama) absent from the Linux lockfile.
+$WindowsRequirements = Join-Path $env:TEMP "listenbench-windows-pins.txt"
+Get-Content requirements.txt | Where-Object { $_ -match '^[A-Za-z0-9].*==' } |
+    ForEach-Object { $_ -replace '\s*\\$', '' } |
+    Set-Content $WindowsRequirements -Encoding utf8
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r $WindowsRequirements }
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r packaging/windows/requirements.txt }
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m PyInstaller --clean --noconfirm packaging/windows/ListenBench.spec }
 if (-not (Test-Path "dist/ListenBench/ListenBench.exe")) {
