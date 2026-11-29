@@ -15,7 +15,9 @@ jobs:
           node-version: 22
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          # The pinned dependency set includes a Windows CPython 3.11 wheel
+          # for backports-zstd, but not for the runner's newer Python version.
+          python-version: "3.11"
       - name: Build standalone executable
         shell: pwsh
         run: ./packaging/windows/build.ps1
