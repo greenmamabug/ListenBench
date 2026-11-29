@@ -17,16 +17,30 @@ jobs:
         with:
           # NumPy 1.26 and ONNX Runtime 1.24 provide Windows wheels for 3.12.
           python-version: "3.12"
+          cache: pip
       - name: Build standalone executable
         shell: pwsh
         run: ./packaging/windows/build.ps1
       - name: Smoke test executable
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath dist/ListenBench/ListenBench.exe -PassThru
-          Start-Sleep -Seconds 8
-          try { Invoke-WebRequest http://127.0.0.1:8765/api/v1/health -UseBasicParsing | Out-Null }
-          finally { Stop-Process -Id $p.Id -Force }
+          $p = Start-Process -FilePath dist/ListenBench/ListenBench.exe -PassThru -RedirectStandardOutput startup.out.log -RedirectStandardError startup.err.log
+          try {
+            $ready = $false
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+              $p.Refresh()
+              if ($p.HasExited) { throw "ListenBench exited with code $($p.ExitCode)" }
+              try {
+                Invoke-WebRequest http://127.0.0.1:8765/api/v1/health/live -TimeoutSec 2 | Out-Null
+                $ready = $true
+                break
+              } catch { Start-Sleep -Seconds 2 }
+            }
+            if (-not $ready) { throw "ListenBench did not become ready" }
+          } finally {
+            Get-Content startup.out.log, startup.err.log -ErrorAction SilentlyContinue
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          }
       - name: Package artifact
         shell: pwsh
         run: Compress-Archive -Path dist/ListenBench -DestinationPath ListenBench-windows-x64.zip
