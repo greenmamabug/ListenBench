@@ -31,8 +31,11 @@ py -3 -m venv packaging/windows/.venv
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install --upgrade pip }
 # The upstream lockfile includes this optional backport, which has no published
 # Windows wheel. This app does not directly use it; install the remaining pins.
-Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r requirements.txt --no-deps }
-Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r packaging/windows/requirements.txt }
+# Create a Windows-only copy of the pinned lockfile without that unavailable pin.
+$WindowsRequirements = Join-Path $env:TEMP "listenbench-requirements-windows.txt"
+$FilteredRequirements = Get-Content requirements.txt | Where-Object { $_ -notmatch '^backports-zstd==' }
+Set-Content -Path $WindowsRequirements -Value $FilteredRequirements -Encoding utf8
+Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m pip install -r $WindowsRequirements -r packaging/windows/requirements.txt }
 Invoke-Checked { & packaging/windows/.venv/Scripts/python.exe -m PyInstaller --clean --noconfirm packaging/windows/ListenBench.spec }
 if (-not (Test-Path "dist/ListenBench/ListenBench.exe")) {
     throw "PyInstaller completed without producing ListenBench.exe"
