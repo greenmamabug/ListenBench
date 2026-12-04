@@ -38,9 +38,9 @@ tldextract==5.4.0
 
 # Audio analysis
 # numpy 2.x requires X86_V2; target server lacks them. This pin also caps
-# container Python at 3.12: numpy<2.0 ships no cp313+ wheels, which is why
+# container Python at 3.12: numpy<3.0 ships no cp313+ wheels, which is why
 # the Dockerfiles pin python3.12 via deadsnakes.
-numpy<2.0
+numpy<3.0
 huggingface_hub>=1.33.0
 
 # Cross-episode ad training (fingerprinting + text matching)
